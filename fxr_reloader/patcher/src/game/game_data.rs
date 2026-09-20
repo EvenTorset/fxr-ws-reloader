@@ -57,12 +57,26 @@ pub struct GameData {
 
 pub struct FxrDefinitionIterator {
   current: *mut FxrListNode,
+  remaining_steps: usize,
+}
+
+impl FxrDefinitionIterator {
+  pub fn new(head: *mut FxrListNode, limit: usize) -> Self {
+    Self {
+      current: head,
+      remaining_steps: limit,
+    }
+  }
 }
 
 impl Iterator for FxrDefinitionIterator {
   type Item = *mut FxrListNode;
 
   fn next(&mut self) -> Option<Self::Item> {
+    if self.remaining_steps == 0 {
+      return None;
+    }
+
     let previous = unsafe { self.current.as_ref() }?;
     self.current = previous.next;
 
@@ -70,6 +84,7 @@ impl Iterator for FxrDefinitionIterator {
     if current.id == 0 {
       None
     } else {
+      self.remaining_steps -= 1;
       Some(self.current)
     }
   }
@@ -207,13 +222,14 @@ macro_rules! define_games {
 
         impl [<$game_ident CSSfx>] {
           pub fn fxr_definition_iter(&mut self) -> FxrDefinitionIterator {
-            FxrDefinitionIterator {
-              current: self
+            FxrDefinitionIterator::new(
+              self
                 .scene_ctrl
                 .graphics_resource_manager
                 .resource_container
                 .fxr_list_head,
-            }
+              40_000,
+            )
           }
         }
 
